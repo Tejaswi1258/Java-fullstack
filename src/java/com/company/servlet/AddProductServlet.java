@@ -2,6 +2,8 @@ package com.company.servlet;
 
 import com.company.dao.ProductDAO;
 import com.company.model.Product;
+import com.company.model.User;
+import com.company.util.UIHelper;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import java.io.*;
@@ -13,67 +15,46 @@ public class AddProductServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        PrintWriter out = response.getWriter();
+        HttpSession session = request.getSession(false);
+        if (session == null || session.getAttribute("user") == null) {
+            response.sendRedirect("index.html"); return;
+        }
+        User user = (User) session.getAttribute("user");
+
         response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+        out.println(UIHelper.pageStart("Add Product"));
+        out.println(UIHelper.navbar(user.getFullname(), user.getRole()));
+        out.println("<div class='container'><div class='card' style='max-width:500px;margin:40px auto;'>");
+        out.println("<h2>&#128230; Add Product</h2>");
 
-        out.println("<html><head><title>Add Product</title>");
-        out.println("<style>");
-        out.println("body { font-family: Arial, sans-serif; background-color: #f2f2f2; padding: 20px; }");
-        out.println("h2 { text-align: center; color: #333; }");
-        out.println("form { background-color: #fff; padding: 20px; border-radius: 5px; max-width: 400px; margin: auto; box-shadow: 0 0 10px rgba(0,0,0,0.1); }");
-        out.println("label { font-weight: bold; display: block; margin-top: 10px; }");
-        out.println("input[type='text'], input[type='number'] { width: 100%; padding: 8px; margin-top: 5px; border: 1px solid #ccc; border-radius: 4px; }");
-        out.println("input[type='submit'] { background-color: #4CAF50; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; margin-top: 15px; }");
-        out.println("input[type='submit']:hover { background-color: #45a049; }");
-        out.println("a { display: inline-block; margin-top: 20px; text-decoration: none; color: #4CAF50; text-align: center; display: block; }");
-        out.println("a:hover { text-decoration: underline; }");
-        out.println("</style>");
-        out.println("</head><body>");
+        String msg = request.getParameter("msg");
+        if ("ok".equals(msg)) out.println("<p class='msg-success'>&#10003; Product added successfully!</p>");
+        else if ("dup".equals(msg)) out.println("<p class='msg-error'>&#10007; Product ID already exists.</p>");
+        else if ("nosup".equals(msg)) out.println("<p class='msg-error'>&#10007; Supplier ID not found.</p>");
+        else if ("err".equals(msg)) out.println("<p class='msg-error'>&#10007; Server error. Check inputs.</p>");
 
-        out.println("<h2>Add Product</h2>");
         out.println("<form method='post'>");
-        out.println("<label for='productId'>Product ID:</label>");
-        out.println("<input type='text' name='productId' required>");
-
-        out.println("<label for='name'>Name:</label>");
-        out.println("<input type='text' name='name' required>");
-
-        out.println("<label for='supplierId'>Supplier ID:</label>");
-        out.println("<input type='text' name='supplierId' required>");
-
-        out.println("<label for='stock'>Stock Available:</label>");
-        out.println("<input type='number' name='stock' required>");
-
-        out.println("<label for='price'>Unit Price:</label>");
-        out.println("<input type='number' step='0.01' name='price' required>");
-
-        out.println("<label for='date'>Last Supply Date (yyyy-MM-dd):</label>");
-        out.println("<input type='text' name='date' required>");
-
-        out.println("<input type='submit' value='Add Product'>");
+        out.println("<label>Product ID</label><input type='text' name='productId' required>");
+        out.println("<label>Name</label><input type='text' name='name' required>");
+        out.println("<label>Supplier ID</label><input type='text' name='supplierId' required>");
+        out.println("<label>Stock Available</label><input type='number' name='stock' min='0' required>");
+        out.println("<label>Unit Price (&#8377;)</label><input type='number' step='0.01' name='price' min='0' required>");
+        out.println("<label>Last Supply Date</label><input type='date' name='date' required>");
+        out.println("<button type='submit' class='btn btn-primary' style='width:100%;'>Add Product</button>");
         out.println("</form>");
-
-        out.println("<a href='LoginServlet'>Back to Home</a>");
-
-        out.println("</body></html>");
+        out.println("<br><a href='DashboardServlet' class='btn btn-info' style='width:100%;text-align:center;'>&#8592; Dashboard</a>");
+        out.println("</div></div>");
+        out.println(UIHelper.pageEnd());
     }
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        PrintWriter out = response.getWriter();
-        response.setContentType("text/html");
-
-        out.println("<html><head><title>Product Submission</title>");
-        out.println("<style>");
-        out.println("body { font-family: Arial, sans-serif; background-color: #f9f9f9; padding: 20px; }");
-        out.println("h3 { color: #333; text-align: center; }");
-        out.println("a { display: inline-block; margin: 10px; text-decoration: none; color: #4CAF50; }");
-        out.println("a:hover { text-decoration: underline; }");
-        out.println("div { text-align: center; margin-top: 50px; }");
-        out.println("</style>");
-        out.println("</head><body>");
-        out.println("<div>");
+        HttpSession session = request.getSession(false);
+        if (session == null || session.getAttribute("user") == null) {
+            response.sendRedirect("index.html"); return;
+        }
 
         String productId = request.getParameter("productId");
         String name = request.getParameter("name");
@@ -83,39 +64,30 @@ public class AddProductServlet extends HttpServlet {
         String dateStr = request.getParameter("date");
 
         try {
-            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
-            Date lastSupplyDate = sdf.parse(dateStr);
-
+            Date lastSupplyDate = new SimpleDateFormat("yyyy-MM-dd").parse(dateStr);
             ProductDAO dao = new ProductDAO();
 
             if (dao.isProductExists(productId)) {
-                out.println("<h3>Product ID already exists!</h3>");
-            } else if (!dao.isSupplierExists(supplierId)) {
-                out.println("<h3>Supplier ID does not exist!</h3>");
-            } else {
-                Product product = new Product();
-                product.setProductId(productId);
-                product.setName(name);
-                product.setSupplierId(supplierId);
-                product.setStockAvailable(stock);
-                product.setOpeningStock(stock);
-                product.setUnitPrice(price);
-                product.setLastSupplyDate(lastSupplyDate);
-
-                boolean added = dao.addProduct(product);
-                if (added)
-                    out.println("<h3>Product added successfully!</h3>");
-                else
-                    out.println("<h3>Error adding product!</h3>");
+                response.sendRedirect("AddProductServlet?msg=dup"); return;
             }
+            if (!dao.isSupplierExists(supplierId)) {
+                response.sendRedirect("AddProductServlet?msg=nosup"); return;
+            }
+
+            Product product = new Product();
+            product.setProductId(productId);
+            product.setName(name);
+            product.setSupplierId(supplierId);
+            product.setStockAvailable(stock);
+            product.setOpeningStock(stock);
+            product.setUnitPrice(price);
+            product.setLastSupplyDate(lastSupplyDate);
+
+            boolean added = dao.addProduct(product);
+            response.sendRedirect("AddProductServlet?msg=" + (added ? "ok" : "err"));
         } catch (Exception e) {
             e.printStackTrace();
-            out.println("<h3>Invalid data or server error.</h3>");
+            response.sendRedirect("AddProductServlet?msg=err");
         }
-
-        out.println("<a href='AddProductServlet'>Back</a>");
-        out.println("<a href='LoginServlet'>Home</a>");
-        out.println("</div>");
-        out.println("</body></html>");
     }
 }

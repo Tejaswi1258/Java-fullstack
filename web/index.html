@@ -3,96 +3,34 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inventory Login</title>
+    <title>Login | InventoryApp</title>
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f4f4f4;
-            margin: 0;
-            padding: 0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-        }
-
-        h2 {
-            color: #333;
-            margin-bottom: 20px;
-        }
-
-        form {
-            background-color: #fff;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-            width: 300px;
-            box-sizing: border-box;
-        }
-
-        label {
-            font-weight: bold;
-            color: #333;
-            margin-bottom: 5px;
-            display: block;
-        }
-
-        input[type="text"],
-        input[type="password"] {
-            width: 100%;
-            padding: 10px;
-            margin: 10px 0 20px 0;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            box-sizing: border-box;
-            font-size: 16px;
-        }
-
-        input[type="submit"] {
-            width: 100%;
-            padding: 12px;
-            background-color: #4CAF50;
-            color: white;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 16px;
-            transition: background-color 0.3s ease;
-        }
-
-        input[type="submit"]:hover {
-            background-color: #45a049;
-        }
-
-        input[type="text"]:focus,
-        input[type="password"]:focus {
-            border-color: #4CAF50;
-            outline: none;
-        }
-
-        .form-group {
-            margin-bottom: 15px;
-        }
-
+        :root{--bg:#0f172a;--card:#1e293b;--accent:#6366f1;--accent2:#22d3ee;--text:#e2e8f0;--muted:#94a3b8;}
+        *{box-sizing:border-box;margin:0;padding:0;}
+        body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;justify-content:center;align-items:center;}
+        .card{background:var(--card);border-radius:16px;padding:40px 36px;width:360px;box-shadow:0 8px 32px rgba(0,0,0,.5);}
+        .brand{text-align:center;font-size:1.6rem;font-weight:700;color:var(--accent2);margin-bottom:8px;}
+        .subtitle{text-align:center;color:var(--muted);font-size:.9rem;margin-bottom:28px;}
+        label{display:block;margin-bottom:6px;color:var(--muted);font-size:.88rem;}
+        input[type=text],input[type=password]{width:100%;padding:11px 14px;background:#0f172a;border:1px solid #334155;border-radius:8px;color:var(--text);font-size:1rem;margin-bottom:18px;outline:none;transition:border .2s;}
+        input:focus{border-color:var(--accent);}
+        button{width:100%;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:1rem;font-weight:600;cursor:pointer;transition:opacity .2s;}
+        button:hover{opacity:.85;}
+        .footer{text-align:center;margin-top:20px;color:var(--muted);font-size:.8rem;}
     </style>
 </head>
 <body>
-
-    <form action="LoginServlet" method="post">
-        <h2>Login</h2>
-
-        <div class="form-group">
-            <label for="userid">User ID:</label>
-            <input type="text" name="userid" id="userid" required>
-        </div>
-
-        <div class="form-group">
-            <label for="password">Password:</label>
-            <input type="password" name="password" id="password" required>
-        </div>
-
-        <input type="submit" value="Login">
-    </form>
-
+    <div class="card">
+        <div class="brand">&#128230; InventoryApp</div>
+        <div class="subtitle">Inventory Management System</div>
+        <form action="LoginServlet" method="post">
+            <label for="userid">User ID</label>
+            <input type="text" name="userid" id="userid" placeholder="Enter your user ID" required>
+            <label for="password">Password</label>
+            <input type="password" name="password" id="password" placeholder="Enter your password" required>
+            <button type="submit">Login</button>
+        </form>
+        <div class="footer">Role-based access &mdash; DEO &bull; POS &bull; MGR</div>
+    </div>
 </body>
 </html>

@@ -1,60 +1,72 @@
-
-# InventoryApp
-A Java Servlet-based Inventory Management Web Application using MVC architecture and PostgreSQL
-# 🏪 Inventory Management Web Application
-
-A **Java Servlet-based Inventory Management System** built using **MVC architecture** and **PostgreSQL**.  
-This project demonstrates real-world use of Servlets, JDBC, and Database Integration in a clean, modular structure.  
+# 📦 InventoryApp
+A **Java Servlet-based Inventory Management System** built with **MVC architecture** and **PostgreSQL**, featuring a modern dark-themed UI and role-based access control.
 
 ---
 
 ## 🚀 Features
 
 ### 👨‍💻 Role-Based Access
-- **DEO (Data Entry Operator):** Add new products (with supplier validation and unique product IDs).  
-- **POS (Point of Sale Staff):** Perform sales, reduce stock, and calculate total price dynamically.  
-- **MGR (Manager):** View products with stock levels below 50 for restocking decisions.  
+| Role | Capabilities |
+|------|-------------|
+| **DEO** | Add new products (with supplier & uniqueness validation) |
+| **POS** | Process sales, auto-deduct stock, view sales history |
+| **MGR** | View all products with stock badges, low stock alerts, full sales report |
+
+### ✨ New in v2
+- 🎨 **Modern dark UI** — consistent across all pages via `UIHelper`
+- 🔐 **Session guards** — all pages redirect to login if unauthenticated
+- 🚪 **Logout** — proper session invalidation
+- 📋 **Role-based Dashboard** — clean icon-based navigation per role
+- 📦 **All Products view** — MGR sees full inventory with Low Stock / OK badges
+- 📊 **Sales History** — every sale is persisted and viewable by POS & MGR
+- 🔄 **PRG pattern** — POST/Redirect/GET on forms to prevent duplicate submissions
 
 ---
 
 ## 🧩 Tech Stack
 
 | Layer | Technology |
-|-------|-------------|
-| Frontend | HTML5 |
+|-------|------------|
+| Frontend | HTML5, CSS (dark theme) |
 | Backend | Java Servlets (Jakarta EE) |
 | Database | PostgreSQL |
-| Design Pattern | MVC (Model-View-Controller) |
+| Pattern | MVC + PRG |
 | Server | Apache Tomcat 11 |
 | Language | Java (JDK 17+) |
 
 ---
 
 ## 🏗️ Project Structure
-```bash
+```
 InventoryApp/
-├── src/
-│ └── main/
-│ ├── java/
-│ │ └── com/
-│ │ └── company/
-│ │ ├── controller/ # Servlets
-│ │ ├── dao/ # Data Access Objects
-│ │ ├── model/ # Entity Classes
-│ │ ├── service/ # Business Logic
-│ │ └── util/ # Utilities
-│ └── webapp/
-│ ├── WEB-INF/
-│ │ ├── web.xml # Deployment Descriptor
-│ │ └── classes/
-│ ├── css/ # Stylesheets
-│ ├── js/ # JavaScript files
-│ ├── views/ # JSP pages
-│ └── index.html # Login Page
-├── pom.xml # Maven Configuration
-├── README.md
-├── .gitignore
-└── LICENSE
+├── src/java/com/company/
+│   ├── dao/
+│   │   ├── DBConnection.java
+│   │   ├── ProductDAO.java
+│   │   ├── SalesDAO.java        ← NEW
+│   │   ├── SupplierDAO.java
+│   │   └── UserDAO.java
+│   ├── model/
+│   │   ├── Product.java
+│   │   ├── Sale.java            ← NEW
+│   │   ├── Supplier.java
+│   │   └── User.java
+│   ├── servlet/
+│   │   ├── AddProductServlet.java
+│   │   ├── AllProductsServlet.java  ← NEW
+│   │   ├── DashboardServlet.java    ← NEW
+│   │   ├── LoginServlet.java
+│   │   ├── LogoutServlet.java       ← NEW
+│   │   ├── LowStockServlet.java
+│   │   ├── SalesHistoryServlet.java ← NEW
+│   │   └── SalesServlet.java
+│   └── util/
+│       └── UIHelper.java            ← NEW
+├── web/
+│   ├── WEB-INF/web.xml
+│   └── index.html
+├── build.xml
+└── README.md
 ```
 
 ---
@@ -62,9 +74,9 @@ InventoryApp/
 ## 💾 Database Setup (PostgreSQL)
 
 ```sql
-CREATE DATABASE Inventory;
+CREATE DATABASE inventory;
 
-\c Inventory;
+\c inventory;
 
 CREATE TABLE users (
     userid VARCHAR(20) PRIMARY KEY,
@@ -94,149 +106,46 @@ CREATE TABLE product (
     lastsupplydate DATE,
     unitprice NUMERIC(10,2)
 );
+
+-- NEW: Sales history table
+CREATE TABLE sales (
+    saleid SERIAL PRIMARY KEY,
+    productid VARCHAR(20),
+    productname VARCHAR(50),
+    soldby VARCHAR(50),
+    quantity INT,
+    totalprice NUMERIC(10,2),
+    saledate TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 ```
+
 ---
 
-## 🧠 Workflow
-
-### 🔐 Authentication Flow
-```mermaid
-graph TD
-    A[User Access Login Page] --> B[Enter Credentials]
-    B --> C{Validation}
-    C -->|Invalid| D[Show Error Message]
-    C -->|Valid| E{Check User Role}
-    E -->|MGR| F[Redirect to Manager Dashboard]
-    E -->|DEO| G[Redirect to DEO Dashboard]
-    E -->|POS| H[Redirect to POS Dashboard]
-    F --> I[Access Manager Features]
-    G --> J[Access DEO Features]
-    H --> K[Access POS Features]
+## 🔐 Authentication Flow
 ```
-
-### 1️⃣ Login & Authentication
-- User enters credentials on login page
-- System validates against database
-- Redirects to role-specific dashboard based on user role
-
-### 2️⃣ DEO (Data Entry Operator)
-**Main Task:** Add Products
-- Fill product form with details
-- System validates supplier exists
-- Checks product ID uniqueness
-- Adds product to database
-- Updates inventory records
-
-### 3️⃣ POS (Point of Sale)
-**Main Task:** Process Sales
-- Enter product ID to search
-- System shows product details & stock
-- Enter quantity to sell
-- Automatic price calculation
-- Stock automatically deducted
-- Sales transaction recorded
-
-### 4️⃣ MGR (Manager)
-**Main Tasks:** Monitor & Analyze
-- View low stock alerts (stock < 50)
-- Check sales reports and analytics
-- Monitor inventory health
-- Manage user accounts and roles
+Login → Validate credentials → Session created → DashboardServlet
+                                                      ↓
+                                          DEO: Add Product
+                                          POS: Make Sale → Sales History
+                                          MGR: Low Stock | All Products | Sales Report
+                                                      ↓
+                                               LogoutServlet → Session invalidated
+```
 
 ---
-### Quick flow
-```
-Login → Role Check → Dashboard → Perform Actions → Logout
-↓
-DEO: Add Products → Validate → Save to DB
-POS: Sell Products → Calculate → Update Stock
-MGR: View Reports → Analyze → Make Decisions
-    
-```
-## 🧠 System Architecture
-
-```mermaid
-flowchart TD
-    subgraph Frontend
-        A[Login Interface]
-        B[DEO Dashboard]
-        C[POS Dashboard]
-        D[Manager Dashboard]
-    end
-
-    subgraph Backend
-        E[Authentication Service]
-        F[Product Service]
-        G[Sales Service]
-        H[Report Service]
-    end
-
-    subgraph Database
-        I[Users Table]
-        J[Products Table]
-        K[Suppliers Table]
-        L[Sales Table]
-    end
-
-    A --> E
-    E --> I
-    
-    B --> F
-    F --> J
-    F --> K
-    
-    C --> G
-    G --> J
-    G --> L
-    
-    D --> H
-    H --> J
-    H --> L
-    H --> I
-```
-## MVC Architecture
-
-```
-+------------------+        +---------------------+        +--------------------+
-|      View        | --->   |      Controller      | --->   |       Model        |
-| (JSP/HTML)       |        | (Servlets)           |        | (DAO + Entities)   |
-+------------------+        +---------------------+        +--------------------+
-        ↑                         ↑                              ↑
-        |                         |                              |
-+------------------+        +---------------------+        +--------------------+
-|   User Interface |        |  Business Logic     |        | Database Layer     |
-|   Forms & Pages  |        |  Request Handling   |        | JDBC & SQL         |
-+------------------+        +---------------------+        +--------------------+
-
-```
 
 ## 🚀 Future Enhancements
-
-- 🧩 **Role-Based Dashboard UI:** Enhance each role (DEO, POS, MGR) with interactive HTML dashboards using AJAX for real-time updates.  
-- 📦 **Sales History Tracking:** Maintain a `Sales` table to store transaction details and generate periodic sales reports.  
-- 🔔 **Low Stock Alerts:** Automatically email or notify managers when stock drops below a defined threshold.  
-- 📊 **Analytics Module:** Integrate charts (using Chart.js) to visualize sales and stock trends.  
-- ☁️ **Cloud Deployment:** Host the application on AWS / Render using PostgreSQL Cloud for real-world scalability.  
-- 🧠 **AI-Powered Stock Prediction:** Use a lightweight ML model to forecast product demand and optimize inventory.  
+- 📧 Email alerts when stock drops below threshold
+- 📊 Chart.js analytics dashboard for MGR
+- ☁️ AWS deployment with RDS PostgreSQL
+- 🧠 ML-based stock demand forecasting
 
 ---
 
 ## 👨‍💻 Author
-
-**Nishant (The Great Nish)**  
-- 💼 Developer & Architect of *InventoryApp*  
-- 💬 Passionate about **Java, AI/ML, and Cybersecurity**  
-- 🌐 GitHub: [@nishant-cipher](https://github.com/nishant-cipher)  
-- 📧 Contact: nishant.cipher@gmail.com
-
----
+**Nishant (The Great Nish)**
+- GitHub: [@nishant-cipher](https://github.com/nishant-cipher)
+- Contact: nishant.cipher@gmail.com
 
 ## 🪪 License
-
-This project is licensed under the **MIT License** — you’re free to use, modify, and distribute it with attribution.
-MIT License
-Copyright (c) 2025 Nishant
-
-
-
-
+MIT License — Copyright (c) 2025 Nishant

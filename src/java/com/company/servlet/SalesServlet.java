@@ -1,7 +1,11 @@
 package com.company.servlet;
 
 import com.company.dao.ProductDAO;
+import com.company.dao.SalesDAO;
 import com.company.model.Product;
+import com.company.model.Sale;
+import com.company.model.User;
+import com.company.util.UIHelper;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import java.io.*;
@@ -11,83 +15,94 @@ public class SalesServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        PrintWriter out = response.getWriter();
+        HttpSession session = request.getSession(false);
+        if (session == null || session.getAttribute("user") == null) {
+            response.sendRedirect("index.html"); return;
+        }
+        User user = (User) session.getAttribute("user");
+
         response.setContentType("text/html");
+        PrintWriter out = response.getWriter();
+        out.println(UIHelper.pageStart("Make Sale"));
+        out.println(UIHelper.navbar(user.getFullname(), user.getRole()));
+        out.println("<div class='container'><div class='card' style='max-width:500px;margin:40px auto;'>");
+        out.println("<h2>&#128179; Make Sale</h2>");
 
-        out.println("<html><head><title>Make Sale</title>");
-        out.println("<style>");
-        out.println("body { font-family: Arial, sans-serif; background-color: #f2f2f2; padding: 20px; }");
-        out.println("h2 { text-align: center; color: #333; }");
-        out.println("form { background-color: #fff; padding: 20px; border-radius: 5px; max-width: 400px; margin: auto; box-shadow: 0 0 10px rgba(0,0,0,0.1); }");
-        out.println("label { font-weight: bold; display: block; margin-top: 10px; }");
-        out.println("input[type='text'], input[type='number'] { width: 100%; padding: 8px; margin-top: 5px; border: 1px solid #ccc; border-radius: 4px; }");
-        out.println("input[type='submit'] { background-color: #2196F3; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; margin-top: 15px; }");
-        out.println("input[type='submit']:hover { background-color: #0b7dda; }");
-        out.println("a { display: block; margin-top: 20px; text-decoration: none; color: #2196F3; text-align: center; }");
-        out.println("a:hover { text-decoration: underline; }");
-        out.println("</style>");
-        out.println("</head><body>");
+        String msg = request.getParameter("msg");
+        if ("notfound".equals(msg)) out.println("<p class='msg-error'>&#10007; Product not found.</p>");
+        else if ("nostock".equals(msg)) out.println("<p class='msg-error'>&#10007; Insufficient stock.</p>");
+        else if ("err".equals(msg)) out.println("<p class='msg-error'>&#10007; Server error.</p>");
 
-        out.println("<h2>Make Sale</h2>");
+        // Show sale result if present
+        String pid = request.getParameter("pid");
+        String pname = request.getParameter("pname");
+        String qty = request.getParameter("qty");
+        String total = request.getParameter("total");
+        String remaining = request.getParameter("remaining");
+        if ("ok".equals(msg) && pid != null) {
+            out.println("<div style='background:#052e16;border-radius:8px;padding:16px;margin-bottom:16px;'>");
+            out.println("<p class='msg-success'>&#10003; Sale Successful!</p>");
+            out.println("<p>Product: <strong>" + pname + "</strong></p>");
+            out.println("<p>Quantity Sold: <strong>" + qty + "</strong></p>");
+            out.println("<p>Total: <strong>&#8377;" + total + "</strong></p>");
+            out.println("<p>Remaining Stock: <strong>" + remaining + "</strong></p>");
+            out.println("</div>");
+        }
+
         out.println("<form method='post'>");
-
-        out.println("<label for='productId'>Product ID:</label>");
-        out.println("<input type='text' name='productId' required>");
-
-        out.println("<label for='quantity'>Quantity:</label>");
-        out.println("<input type='number' name='quantity' required>");
-
-        out.println("<input type='submit' value='Sell'>");
+        out.println("<label>Product ID</label><input type='text' name='productId' required>");
+        out.println("<label>Quantity</label><input type='number' name='quantity' min='1' required>");
+        out.println("<button type='submit' class='btn btn-primary' style='width:100%;'>Sell</button>");
         out.println("</form>");
-
-        out.println("<a href='LoginServlet'>Back to Home</a>");
-
-        out.println("</body></html>");
+        out.println("<br><a href='SalesHistoryServlet' class='btn btn-info' style='width:100%;text-align:center;margin-bottom:8px;'>&#128203; Sales History</a>");
+        out.println("<a href='DashboardServlet' class='btn btn-info' style='width:100%;text-align:center;'>&#8592; Dashboard</a>");
+        out.println("</div></div>");
+        out.println(UIHelper.pageEnd());
     }
 
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        PrintWriter out = response.getWriter();
-        response.setContentType("text/html");
-
-        out.println("<html><head><title>Sale Result</title>");
-        out.println("<style>");
-        out.println("body { font-family: Arial, sans-serif; background-color: #f9f9f9; padding: 20px; }");
-        out.println("h3 { color: #333; text-align: center; }");
-        out.println("p { text-align: center; font-size: 16px; }");
-        out.println("a { display: inline-block; margin: 10px; text-decoration: none; color: #2196F3; text-align: center; }");
-        out.println("a:hover { text-decoration: underline; }");
-        out.println("div { text-align: center; margin-top: 50px; }");
-        out.println("</style>");
-        out.println("</head><body>");
-        out.println("<div>");
+        HttpSession session = request.getSession(false);
+        if (session == null || session.getAttribute("user") == null) {
+            response.sendRedirect("index.html"); return;
+        }
+        User user = (User) session.getAttribute("user");
 
         String productId = request.getParameter("productId");
-        int quantity = Integer.parseInt(request.getParameter("quantity"));
+        int quantity;
+        try {
+            quantity = Integer.parseInt(request.getParameter("quantity"));
+        } catch (NumberFormatException e) {
+            response.sendRedirect("SalesServlet?msg=err"); return;
+        }
 
         ProductDAO dao = new ProductDAO();
         Product product = dao.getProductById(productId);
 
         if (product == null) {
-            out.println("<h3>Product not found!</h3>");
-        } else if (quantity > product.getStockAvailable()) {
-            out.println("<h3>Insufficient stock!</h3>");
-        } else {
-            int newStock = product.getStockAvailable() - quantity;
-            dao.updateStock(productId, newStock);
-            double totalPrice = product.getUnitPrice() * quantity;
-
-            out.println("<h3>Sale successful!</h3>");
-            out.println("<p>Product: " + product.getName() + "</p>");
-            out.println("<p>Quantity: " + quantity + "</p>");
-            out.println("<p>Total Price: ₹" + totalPrice + "</p>");
-            out.println("<p>Remaining Stock: " + newStock + "</p>");
+            response.sendRedirect("SalesServlet?msg=notfound"); return;
+        }
+        if (quantity > product.getStockAvailable()) {
+            response.sendRedirect("SalesServlet?msg=nostock"); return;
         }
 
-        out.println("<a href='SalesServlet'>Back</a>");
-        out.println("<a href='LoginServlet'>Home</a>");
-        out.println("</div>");
-        out.println("</body></html>");
+        int newStock = product.getStockAvailable() - quantity;
+        dao.updateStock(productId, newStock);
+        double totalPrice = product.getUnitPrice() * quantity;
+
+        Sale sale = new Sale();
+        sale.setProductId(productId);
+        sale.setProductName(product.getName());
+        sale.setSoldBy(user.getFullname());
+        sale.setQuantity(quantity);
+        sale.setTotalPrice(totalPrice);
+        new SalesDAO().recordSale(sale);
+
+        response.sendRedirect("SalesServlet?msg=ok&pid=" + productId +
+            "&pname=" + java.net.URLEncoder.encode(product.getName(), "UTF-8") +
+            "&qty=" + quantity +
+            "&total=" + String.format("%.2f", totalPrice) +
+            "&remaining=" + newStock);
     }
 }

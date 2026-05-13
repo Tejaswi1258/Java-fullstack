@@ -13,11 +13,20 @@
 # IDE files
 .idea/
 *.iml
-*.vscode/
+.vscode/
 *.classpath
 *.project
 *.settings/
 
+# NetBeans
+nbproject/private/
+build/
+dist/
+nbbuild/
+
 # OS files
 .DS_Store
 Thumbs.db
+
+# DB credentials — never commit
+src/java/com/company/dao/DBConnection.java
