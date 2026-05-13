@@ -8,11 +8,9 @@ import java.util.List;
 public class SalesDAO {
 
     public boolean recordSale(Sale sale) {
-        try {
-            Connection con = DBConnection.getConnection();
-            PreparedStatement ps = con.prepareStatement(
-                "INSERT INTO sales(productid, productname, soldby, quantity, totalprice, saledate) VALUES(?,?,?,?,?,?)"
-            );
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(
+                "INSERT INTO sales(productid,productname,soldby,quantity,totalprice,saledate) VALUES(?,?,?,?,?,?)")) {
             ps.setString(1, sale.getProductId());
             ps.setString(2, sale.getProductName());
             ps.setString(3, sale.getSoldBy());
@@ -25,12 +23,9 @@ public class SalesDAO {
 
     public List<Sale> getAllSales() {
         List<Sale> list = new ArrayList<>();
-        try {
-            Connection con = DBConnection.getConnection();
-            PreparedStatement ps = con.prepareStatement(
-                "SELECT * FROM sales ORDER BY saledate DESC"
-            );
-            ResultSet rs = ps.executeQuery();
+        try (Connection con = DBConnection.getConnection();
+             ResultSet rs = con.prepareStatement(
+                "SELECT * FROM sales ORDER BY saledate DESC").executeQuery()) {
             while (rs.next()) {
                 Sale s = new Sale();
                 s.setSaleId(rs.getInt("saleid"));

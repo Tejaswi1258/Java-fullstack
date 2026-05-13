@@ -1,45 +1,32 @@
 package com.company.dao;
 
 import com.company.model.Product;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
+import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
 public class ProductDAO {
 
     public boolean isProductExists(String productId) {
-        boolean exists = false;
-        try {
-            Connection con = DBConnection.getConnection();
-            PreparedStatement ps = con.prepareStatement("SELECT * FROM product WHERE productid=?");
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement("SELECT 1 FROM product WHERE productid=?")) {
             ps.setString(1, productId);
-            ResultSet rs = ps.executeQuery();
-            exists = rs.next();
-        } catch (Exception e) { e.printStackTrace(); }
-        return exists;
+            return ps.executeQuery().next();
+        } catch (Exception e) { e.printStackTrace(); return false; }
     }
 
     public boolean isSupplierExists(String supplierId) {
-        boolean exists = false;
-        try {
-            Connection con = DBConnection.getConnection();
-            PreparedStatement ps = con.prepareStatement("SELECT * FROM supplier WHERE supplierid=?");
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement("SELECT 1 FROM supplier WHERE supplierid=?")) {
             ps.setString(1, supplierId);
-            ResultSet rs = ps.executeQuery();
-            exists = rs.next();
-        } catch (Exception e) { e.printStackTrace(); }
-        return exists;
+            return ps.executeQuery().next();
+        } catch (Exception e) { e.printStackTrace(); return false; }
     }
 
     public boolean addProduct(Product product) {
-        boolean added = false;
-        try {
-            Connection con = DBConnection.getConnection();
-            PreparedStatement ps = con.prepareStatement(
-                "INSERT INTO product(productid, name, supplierid, stockavailable, openingstock, lastsupplydate, unitprice) VALUES(?,?,?,?,?,?,?)"
-            );
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(
+                "INSERT INTO product(productid,name,supplierid,stockavailable,openingstock,lastsupplydate,unitprice) VALUES(?,?,?,?,?,?,?)")) {
             ps.setString(1, product.getProductId());
             ps.setString(2, product.getName());
             ps.setString(3, product.getSupplierId());
@@ -47,61 +34,55 @@ public class ProductDAO {
             ps.setInt(5, product.getOpeningStock());
             ps.setDate(6, new java.sql.Date(product.getLastSupplyDate().getTime()));
             ps.setDouble(7, product.getUnitPrice());
-
-            int i = ps.executeUpdate();
-            if (i > 0) added = true;
-        } catch (Exception e) { e.printStackTrace(); }
-        return added;
+            return ps.executeUpdate() > 0;
+        } catch (Exception e) { e.printStackTrace(); return false; }
     }
 
     public Product getProductById(String productId) {
-        Product product = null;
-        try {
-            Connection con = DBConnection.getConnection();
-            PreparedStatement ps = con.prepareStatement("SELECT * FROM product WHERE productid=?");
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement("SELECT * FROM product WHERE productid=?")) {
             ps.setString(1, productId);
             ResultSet rs = ps.executeQuery();
-            if (rs.next()) {
-                product = new Product();
-                product.setProductId(rs.getString("productid"));
-                product.setName(rs.getString("name"));
-                product.setSupplierId(rs.getString("supplierid"));
-                product.setStockAvailable(rs.getInt("stockavailable"));
-                product.setOpeningStock(rs.getInt("openingstock"));
-                product.setLastSupplyDate(rs.getDate("lastsupplydate"));
-                product.setUnitPrice(rs.getDouble("unitprice"));
-            }
+            if (rs.next()) return mapProduct(rs);
         } catch (Exception e) { e.printStackTrace(); }
-        return product;
+        return null;
     }
 
     public boolean updateStock(String productId, int newStock) {
-        boolean updated = false;
-        try {
-            Connection con = DBConnection.getConnection();
-            PreparedStatement ps = con.prepareStatement("UPDATE product SET stockavailable=? WHERE productid=?");
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement("UPDATE product SET stockavailable=? WHERE productid=?")) {
             ps.setInt(1, newStock);
             ps.setString(2, productId);
-            int i = ps.executeUpdate();
-            if (i > 0) updated = true;
-        } catch (Exception e) { e.printStackTrace(); }
-        return updated;
+            return ps.executeUpdate() > 0;
+        } catch (Exception e) { e.printStackTrace(); return false; }
     }
 
     public List<Product> getLowStockProducts() {
+        return queryProducts("SELECT * FROM product WHERE stockavailable < 50 ORDER BY stockavailable ASC");
+    }
+
+    public List<Product> getAllProducts() {
+        return queryProducts("SELECT * FROM product ORDER BY name ASC");
+    }
+
+    private List<Product> queryProducts(String sql) {
         List<Product> list = new ArrayList<>();
-        try {
-            Connection con = DBConnection.getConnection();
-            PreparedStatement ps = con.prepareStatement("SELECT * FROM product WHERE stockavailable < 50");
-            ResultSet rs = ps.executeQuery();
-            while (rs.next()) {
-                Product p = new Product();
-                p.setProductId(rs.getString("productid"));
-                p.setName(rs.getString("name"));
-                p.setStockAvailable(rs.getInt("stockavailable"));
-                list.add(p);
-            }
+        try (Connection con = DBConnection.getConnection();
+             ResultSet rs = con.prepareStatement(sql).executeQuery()) {
+            while (rs.next()) list.add(mapProduct(rs));
         } catch (Exception e) { e.printStackTrace(); }
         return list;
+    }
+
+    private Product mapProduct(ResultSet rs) throws SQLException {
+        Product p = new Product();
+        p.setProductId(rs.getString("productid"));
+        p.setName(rs.getString("name"));
+        p.setSupplierId(rs.getString("supplierid"));
+        p.setStockAvailable(rs.getInt("stockavailable"));
+        p.setOpeningStock(rs.getInt("openingstock"));
+        p.setLastSupplyDate(rs.getDate("lastsupplydate"));
+        p.setUnitPrice(rs.getDouble("unitprice"));
+        return p;
     }
 }

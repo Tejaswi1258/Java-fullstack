@@ -4,21 +4,18 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 
 public class DBConnection {
-    private static Connection connection = null;
+
+    private static final String URL = "jdbc:postgresql://localhost:5432/inventory";
+    private static final String USER = "postgres";
+    private static final String PASSWORD = "CEPRNDPM";
 
     public static Connection getConnection() {
         try {
-            if (connection == null) {
-                Class.forName("org.postgresql.Driver");
-                connection = DriverManager.getConnection(
-                        "jdbc:postgresql://localhost:5432/inventory",
-                        "postgres", // your DB username
-                        "CEPRNDPM" // your DB password
-                );
-            }
+            Class.forName("org.postgresql.Driver");
+            return DriverManager.getConnection(URL, USER, PASSWORD);
         } catch (Exception e) {
             e.printStackTrace();
+            return null;
         }
-        return connection;
     }
 }
